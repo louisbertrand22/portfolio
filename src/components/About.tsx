@@ -1,29 +1,8 @@
 import { useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { Race, Run, Football } from './Sports'
 import { ArrowUpRight } from 'lucide-react'
 import Guitar from './Guitar'
 import { passions } from '../portfolio'
-
-function Pitch() {
-  const reduced = useReducedMotion()
-  return (
-    <svg viewBox="0 0 760 510" fill="none" stroke="#f4eee6" aria-hidden="true">
-      <g transform="rotate(-20 380 255)">
-        <path strokeDasharray="3 7" d="M0 255h760M380 0v510" />
-        {Array.from({ length: 6 }, (_, index) =>
-          <motion.rect key={index} x={78 - index * 10} y={105 - index * 10}
-            width={604 + index * 20} height={300 + index * 20} rx={150 + index * 10}
-            stroke="#ff965c" strokeWidth="2" initial={reduced ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }} transition={{ duration: 1, delay: index * 0.06 }} />)}
-        <g strokeWidth="2">
-          <path d="M210 144h340v222H210zM380 144v222M210 199h54v112h-54m340 0h-54V199h54" />
-          <circle cx="380" cy="255" r="44" />
-          <circle cx="380" cy="255" r="5" fill="#ff965c" />
-        </g>
-      </g>
-    </svg>
-  )
-}
 
 export default function About() {
   const [active, setActive] = useState(0)
@@ -40,9 +19,6 @@ export default function About() {
         </div>
       </div>
       <div id="hobbies" tabIndex={-1} className="passions">
-        <div className="passion-art" aria-hidden="true">
-          {active < 2 ? <Guitar racing={active === 1} replay={replay} /> : <Pitch key={replay} />}
-        </div>
         <div className="passion-copy">
           <p className="eyebrow">Hors du travail</p>
           <div aria-live="polite" aria-atomic="true">
@@ -54,6 +30,12 @@ export default function About() {
         <div className="choices" role="group" aria-label="Mes passions">
           {passions.map(({ name }, index) =>
             <button key={name} onClick={() => { setActive(index); setReplay(n => n + 1) }} aria-pressed={index === active}>{name}</button>)}
+        </div>
+        <div className="passion-art">
+          {active === 0 && <Guitar replay={replay} />}
+          {active === 1 && <Race key={replay} />}
+          {active === 2 && <Run />}
+          {active === 3 && <Football key={replay} />}
         </div>
       </div>
     </section>

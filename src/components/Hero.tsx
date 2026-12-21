@@ -33,12 +33,15 @@ function BridgeLights() {
   )
 }
 
-export default function Hero() {
+export default function Hero({ studio, toggle }: { studio: boolean, toggle: () => void }) {
   const [paused, setPaused] = useState(false)
-  const [plan, setPlan] = useState(false)
+  const [normalPlan, setNormalPlan] = useState(false)
+  const [studioPlan, setStudioPlan] = useState(true)
+  const plan = studio ? studioPlan : normalPlan
+  const setPlan = studio ? setStudioPlan : setNormalPlan
   return (
     <section id="home" tabIndex={-1} aria-label="Accueil" className={plan ? 'hero blueprint' : 'hero'}>
-      <Navigation />
+      <Navigation studio={studio} toggle={() => { setStudioPlan(true); toggle() }} />
       <div className="identity">
         <p className="eyebrow">EPITA SIGL <span>/</span> Promo 2027</p>
         <h1><span>Louis</span><br /><span>Bertrand</span></h1>

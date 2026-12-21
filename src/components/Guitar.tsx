@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useInView, useReducedMotion } from 'framer-motion'
 
 // Les cordes de l’illustration se prolongent en six trajectoires sur la piste.
@@ -12,7 +12,36 @@ const strings = [
   'M635 205 L878 283 C944 307 922 329 871 333 C606 352 326 339 330 430 C334 525 765 538 1010 460',
 ]
 
-export default function Guitar({ racing, replay }: { racing: boolean, replay: number }) {
+const notes = ['Mi', 'La', 'Ré', 'Sol', 'Si', 'Mi']
+const frequencies = [82.41, 110, 146.83, 196, 246.94, 329.63]
+
+export default function Guitar({ replay }: { replay: number }) {
+  const audio = useRef<AudioContext>()
+  useEffect(() => () => { void audio.current?.close() }, [])
+  const [picked, setPicked] = useState(-1)
+
+  function pluck(index: number, delay = 0) {
+    setPicked(index)
+    setStrum(n => n + 1)
+    if (!window.AudioContext) return
+    const context = audio.current ??= new AudioContext()
+    if (context.state === 'suspended') void context.resume()
+    const time = context.currentTime + delay
+    // Les harmoniques aiguës s’éteignent plus vite que la fondamentale.
+    const harmonics = [.16, .08, .045, .023, .012]
+    harmonics.forEach((volume, i) => {
+      const tone = context.createOscillator()
+      const envelope = context.createGain()
+      tone.frequency.value = frequencies[index] * (i + 1)
+      envelope.gain.setValueAtTime(0, time)
+      envelope.gain.linearRampToValueAtTime(volume, time + .006)
+      envelope.gain.exponentialRampToValueAtTime(.0001, time + 2.4 / (i + 1))
+      tone.connect(envelope).connect(context.destination)
+      tone.start(time)
+      tone.stop(time + 2.5 / (i + 1))
+    })
+  }
+
   const frame = useRef<HTMLDivElement>(null)
   const visible = useInView(frame, { amount: .35 })
   const reduced = useReducedMotion()
@@ -27,21 +56,30 @@ export default function Guitar({ racing, replay }: { racing: boolean, replay: nu
           onLoad={() => setLoaded(true)} />
       </picture>
       {loaded && visible && !reduced && (
-        <svg key={replay + '-' + strum} className={racing ? 'race' : 'chord'}
+        <svg key={replay + '-' + strum} aria-hidden="true"
           viewBox="0 0 1000 563" fill="none" strokeLinecap="round" stroke="#fff4ba">
-          {!racing && [0, 1, 2].map(i =>
+          {[0, 1, 2].map(i =>
             <ellipse key={i} cx="643" cy="170" rx="26" ry="48" stroke="#ffac59"
               style={{ animationDelay: i * 220 + 'ms' }} />)}
-          {strings.map((d, i) => (
-            <g key={d} style={{ animationDelay: i * (racing ? 45 : 105) + 'ms' }}>
+          {strings.map((d, i) => picked !== -1 && picked !== i ? null : (
+            <g key={d} style={{ animationDelay: (picked === -1 ? i * 105 : 0) + 'ms' }}>
               <path className="spark" d={d} pathLength="1" />
-              {!racing && <path className="vibration" d={d.split(' C')[0]} />}
+              <path className="vibration" d={d.split(' C')[0]} />
             </g>
           ))}
-          <rect x="310" width="690" height="563" stroke="none" fill="transparent"
-            onClick={() => setStrum(n => n + 1)} />
         </svg>
       )}
+      <button className="strum" aria-label="Gratter les six cordes" onClick={() => {
+        notes.forEach((_, i) => pluck(i, i * .105))
+        setPicked(-1)
+      }} />
+      <div className="frets" role="group" aria-label="Jouer les six cordes de guitare">
+        <span>Jouez une corde</span>
+        {notes.map((note, i) =>
+          <button key={i} onClick={() => pluck(i)} aria-label={`Jouer ${note}, corde ${6 - i}`}>
+            <span style={{ height: 3 - i * .4 }} />{note}
+          </button>)}
+      </div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowDownRight, ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Menu, DraftingCompass, X } from 'lucide-react'
 import { cv, lab } from '../portfolio'
 
 const sections = [
@@ -8,13 +8,16 @@ const sections = [
   ['experience', 'Expériences'], ['projects', 'Projets'], ['skills', 'Compétences'], ['contact', 'Contact'],
 ]
 
-export default function Navigation() {
+export default function Navigation({ studio, toggle }: { studio: boolean, toggle: () => void }) {
   const destination = useRef<string | null>(null)
   return (
     <header className="topbar">
       <a href="#home" aria-label="Louis Bertrand · Accueil">
         <img className="logo" src="/favicon.svg" width="64" height="64" alt="" />
       </a>
+      <button className="studio-switch" aria-pressed={studio} onClick={toggle}>
+        <DraftingCompass /> Coulisses
+      </button>
       <a className="lab-link" href={lab}>Le Lab <ArrowUpRight /></a>
       <Dialog.Root>
         <Dialog.Trigger className="menu-button">Menu <Menu /></Dialog.Trigger>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUp, ArrowUpRight, Copy, Plus } from 'lucide-react'
 import { motion, useReducedMotion, useScroll } from 'framer-motion'
+import Inspector from './components/Inspector'
 import Hero from './components/Hero'
 import About from './components/About'
 import Skills from './components/Skills'
@@ -80,13 +81,15 @@ function Contact() {
 }
 
 function App() {
+  const [studio, setStudio] = useState(false)
   const { scrollYProgress } = useScroll()
   const reduced = useReducedMotion()
   return (
-    <>
+    <div className={studio ? "studio" : undefined}>
       <a className="skip" href="#about">Aller au contenu</a>
+      {studio && <Inspector close={() => setStudio(false)} />}
       <main>
-        <Hero />
+        <Hero studio={studio} toggle={() => setStudio(!studio)} />
         <About />
         <div className="portfolio">
           {!reduced && <svg className="thread" aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none">
@@ -99,7 +102,7 @@ function App() {
         </div>
       </main>
       <Contact />
-    </>
+    </div>
   )
 }
 
