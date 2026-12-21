@@ -1,11 +1,11 @@
 {
   "name": "Louis BERTRAND — Portfolio",
   "short_name": "LB Portfolio",
-  "description": "Portfolio of Louis BERTRAND, software engineering student at EPITA and full-stack developer.",
+  "description": "Pilotage de projet et architecture SI · EPITA SIGL 2027",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1a2b",
-  "theme_color": "#1c3f66",
+  "background_color": "#f5f1eb",
+  "theme_color": "#00383c",
   "icons": [
     {
       "src": "/icon-192.png",
