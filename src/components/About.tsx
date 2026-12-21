@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
+import Guitar from './Guitar'
 import { passions } from '../portfolio'
 
 function Pitch() {
@@ -26,6 +27,7 @@ function Pitch() {
 
 export default function About() {
   const [active, setActive] = useState(0)
+  const [replay, setReplay] = useState(0)
   const passion = passions[active]
   return (
     <section id="about" tabIndex={-1} className="about dark">
@@ -39,10 +41,7 @@ export default function About() {
       </div>
       <div id="hobbies" tabIndex={-1} className="passions">
         <div className="passion-art" aria-hidden="true">
-          {active < 2 ? <picture>
-            <source media="(max-width:640px)" srcSet="/atelier/passions-960.webp" />
-            <img src="/atelier/passions.webp" alt="" width="1672" height="941" loading="lazy" />
-          </picture> : <Pitch />}
+          {active < 2 ? <Guitar racing={active === 1} replay={replay} /> : <Pitch key={replay} />}
         </div>
         <div className="passion-copy">
           <p className="eyebrow">Hors du travail</p>
@@ -54,7 +53,7 @@ export default function About() {
         </div>
         <div className="choices" role="group" aria-label="Mes passions">
           {passions.map(({ name }, index) =>
-            <button key={name} onClick={() => setActive(index)} aria-pressed={index === active}>{name}</button>)}
+            <button key={name} onClick={() => { setActive(index); setReplay(n => n + 1) }} aria-pressed={index === active}>{name}</button>)}
         </div>
       </div>
     </section>
