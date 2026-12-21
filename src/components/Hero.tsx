@@ -1,8 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { moments, useDaylight, type Moment } from './daylight'
 import BridgeScene from './BridgeScene'
-import { ArrowDown, ArrowUpRight, Pause, Play } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Pause, Play, Clock3, Sunrise, Sunset, Sun, Moon } from 'lucide-react'
 import { cv } from '../portfolio'
 import Navigation from './Navigation'
+
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+function subscribeMotion(update: () => void) {
+  motionQuery.addEventListener('change', update)
+  return () => motionQuery.removeEventListener('change', update)
+}
 
 // Points d’ancrage des six haubans dans le repère de la maquette.
 const cables = [
@@ -39,8 +46,27 @@ export default function Hero({ studio, toggle }: { studio: boolean, toggle: () =
   const [studioPlan, setStudioPlan] = useState(true)
   const plan = studio ? studioPlan : normalPlan
   const setPlan = studio ? setStudioPlan : setNormalPlan
+  const reduced = useSyncExternalStore(subscribeMotion, () => motionQuery.matches)
+  const structure = useRef<HTMLDivElement>(null)
+  const { hour, night, warmth, moment, setMoment } = useDaylight(paused)
+  const Icon = { auto: Clock3, dawn: Sunrise, day: Sun, dusk: Sunset, night: Moon }[moment]
+  const dark = night >= .48
+  const canMove = !reduced && !plan && !paused
+  function move(x: number, y: number) {
+    const layer = structure.current
+    if (!layer) return
+    layer.style.setProperty('--shift-x', x + 'px')
+    layer.style.setProperty('--shift-y', y + 'px')
+  }
   return (
-    <section id="home" tabIndex={-1} aria-label="Accueil" className={plan ? 'hero blueprint' : 'hero'}>
+    <section id="home" tabIndex={-1} aria-label="Accueil" className={plan ? 'hero blueprint' : dark ? 'hero night' : 'hero'}
+      style={{ '--night': night, '--warmth': warmth } as CSSProperties}
+      onPointerMove={event => {
+        if (!canMove || event.pointerType !== 'mouse') return
+        const rect = event.currentTarget.getBoundingClientRect()
+        move((event.clientX / rect.width - .5) * 14, ((event.clientY - rect.top) / rect.height - .5) * 10)
+      }}
+      onPointerLeave={() => move(0, 0)}>
       <Navigation studio={studio} toggle={() => { setStudioPlan(true); toggle() }} />
       <div className="identity">
         <p className="eyebrow">EPITA SIGL <span>/</span> Promo 2027</p>
@@ -61,14 +87,23 @@ export default function Hero({ studio, toggle }: { studio: boolean, toggle: () =
           aria-label={paused ? 'Reprendre l’animation du pont' : 'Mettre en pause l’animation du pont'}>
           {paused ? <Play /> : <Pause />}
         </button>}
+        {!plan && <label className="moment" title={moments[moment]}>
+          <Icon aria-hidden="true" /><span>{moments[moment]}</span>
+          <select aria-label="Ambiance de la maquette" value={moment}
+            onChange={event => setMoment(event.target.value as Moment)}>
+            {Object.entries(moments).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+          </select>
+        </label>}
       </div>
-      <div className="structure" aria-hidden="true">
+      <div ref={structure} className={canMove ? 'structure movable' : 'structure'} aria-hidden="true">
         <div className="bridge">
           <picture>
             <source media="(max-width:640px)" srcSet="/atelier/pont-960.webp" />
             <img src="/atelier/pont.webp" width="1672" height="941" alt="" />
           </picture>
-          <BridgeScene cables={cables} paused={paused || plan} />
+          <div className="twilight" />
+          <div className="blue-hour" />
+          <BridgeScene cables={cables} hour={hour} night={night} paused={paused || plan || reduced} />
           <picture>
             <source media="(max-width:640px)" srcSet="/atelier/plan-960.webp" />
             <img className="drawing" src="/atelier/plan.webp" width="1672" height="941" alt="" />

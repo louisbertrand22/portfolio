@@ -26,10 +26,102 @@ const ripples = [[540, 493, 530, 194], [973, 576, 468, 235]].flatMap(
   })),
 )
 
-function reflections(ctx: CanvasRenderingContext2D, time: number) {
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
+  gradient.addColorStop(0, color)
+  gradient.addColorStop(1, color.slice(0, 7) + '00')
+  ctx.fillStyle = gradient
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+}
+
+// Le halo des lampes et les étoiles ne changent qu’avec l’heure.
+function lighting(hour: number, night: number, strings: Path2D) {
+  const layer = document.createElement('canvas')
+  layer.width = 1440
+  layer.height = 810
+  const ctx = layer.getContext('2d')!
+  ctx.save()
+  ctx.clip(sky)
+  const moon = night > .73
+  const x = moon ? 967 : 1000 + (hour - 13) * 11
+  const y = moon ? 218 : 202 + 94 * night * 2
+  ctx.globalAlpha = night ** 2
+  for (let i = 0; i < 270; i++) {
+    const sx = (i * 911.8) % 1440
+    const sy = (Math.sin(i * 5) + 1) * 177
+    const radius = .6 + (i % 5) * .19
+    if (i % 6 === 0) glow(ctx, sx, sy, 5, '#adcfff66')
+    ctx.fillStyle = '#fffbe6'
+    ctx.fillRect(sx, sy, radius, radius)
+  }
+  ctx.globalAlpha = 1
+  glow(ctx, x, y, 166, moon ? '#bddfff99' : '#ffae44dd')
+  glow(ctx, x, y, 77, moon ? '#daedffbb' : '#fff3bb')
+  ctx.fillStyle = moon ? '#f3faff' : '#ffffe4'
+  ctx.beginPath()
+  ctx.arc(x, y, moon ? 21 : 30, 0, tau)
+  ctx.fill()
+  ctx.restore()
+
+  if (night > 0) {
+    ctx.globalAlpha = Math.min(1, night * 1.35)
+    ctx.shadowColor = '#ff8217'
+    ctx.shadowBlur = 9
+    ctx.strokeStyle = '#ffcb79'
+    ctx.lineWidth = 1.4
+    ctx.stroke(strings)
+    const rail = new Path2D('M434 810 C615 579 1141 578 1081 512 Q1050 465 720 435 M795 810 C975 602 1304 666 1273 522')
+    ctx.lineWidth = 2.4
+    ctx.stroke(rail)
+    ctx.shadowBlur = 0
+    for (const [lx, ly] of [[826,449],[856,451],[887,454],[918,457],[949,460],[981,463],
+      [1265,420],[1276,390],[524,719],[659,657],[802,611],[943,576],[1044,547]]) {
+      glow(ctx, lx, ly, 32, '#ff9625da')
+      glow(ctx, lx, ly, 7, '#fffdd9')
+      ctx.fillStyle = '#fff2bb'
+      ctx.fillRect(lx - 1.5, ly - 1.5, 3, 3)
+    }
+  }
+  return layer
+}
+
+// Les volutes sont peintes une seule fois puis déplacées à des vitesses différentes.
+function cloudBank() {
+  const layer = document.createElement('canvas')
+  layer.width = 380
+  layer.height = 140
+  const ctx = layer.getContext('2d')!
+  for (let i = 0; i < 30; i++) {
+    const x = 56 + i * 9
+    const radius = 18 + 34 * Math.sin(i / 10) ** 2
+    const y = 81 + Math.cos(i * 5) * 13 - radius * .4
+    glow(ctx, x, y + 26, radius, '#65819859')
+    glow(ctx, x, y, radius, '#ffffffb0')
+  }
+  return layer
+}
+
+function clouds(ctx: CanvasRenderingContext2D, cloud: HTMLCanvasElement, time: number, night: number) {
+  ctx.save()
+  ctx.clip(sky)
+  ctx.globalAlpha = .54 - .39 * night
+  for (let bank = 0; bank < 5; bank++) {
+    const x = (bank * 358 + 542 + time * (4 + bank)) % 1880 - 400
+    const y = 48 + (bank * 97) % 219
+    ctx.drawImage(cloud, x, y, 275 + bank * 30, 82 - bank * 6)
+  }
+  ctx.restore()
+}
+
+function reflections(ctx: CanvasRenderingContext2D, time: number, hour: number, night: number) {
   ctx.save()
   ctx.clip(water)
   ctx.lineCap = 'round'
+  const column = 1000 + (hour - 13) * 11
+  ctx.save()
+  ctx.scale(1, 2)
+  glow(ctx, column, 278, 85, '#ffb45255')
+  ctx.restore()
   // Deux trains de vagues se croisent. Leur pente module la lumière réfléchie.
   for (const { x, y, size } of ripples) {
     const a = x * .027 + y * .21 - time * 2.4
@@ -42,6 +134,12 @@ function reflections(ctx: CanvasRenderingContext2D, time: number) {
     const length = (y - 370) * size * (.018 + .027 * crest)
     ctx.globalAlpha = crest ** 4 * (slope > 0 ? .8 : .46)
     ctx.strokeStyle = slope < 0 ? '#002a31' : crest > .91 ? '#ffebbd' : '#81f4e3'
+    const reflected = Math.max(0, 1 - Math.abs(u - column) / 75,
+      night * (1 - Math.abs(u - 1164) / 62), night * (1 - Math.abs(u - 785) / 42))
+    if (reflected > 0 && slope > .39) {
+      ctx.strokeStyle = crest > .78 ? '#fffbd7' : '#ffb445'
+      ctx.globalAlpha = Math.min(1, reflected * crest * 1.6)
+    }
     ctx.lineWidth = .55 + size * 1.15
     ctx.beginPath()
     ctx.moveTo(u, v)
@@ -94,7 +192,9 @@ function gulls(ctx: CanvasRenderingContext2D, time: number) {
   ctx.restore()
 }
 
-export default function BridgeScene({ paused, cables }: { paused: boolean, cables: string[] }) {
+type Props = { paused: boolean, cables: string[], hour: number, night: number }
+
+export default function BridgeScene({ paused, cables, hour, night }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const visible = useInView(ref)
   const elapsed = useRef(0)
@@ -102,28 +202,38 @@ export default function BridgeScene({ paused, cables }: { paused: boolean, cable
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || !visible || paused) return
+    if (!canvas || !ctx || !visible) return
     const strings = new Path2D(cables.join(' '))
+    const cloud = cloudBank()
+    const lights = lighting(hour, night, strings)
     let frame: number
     let last = performance.now()
+    function paint(ctx: CanvasRenderingContext2D) {
+      ctx.clearRect(0, 0, 1440, 810)
+      ctx.drawImage(lights, 0, 0)
+      clouds(ctx, cloud, elapsed.current, night)
+      reflections(ctx, elapsed.current, hour, night)
+      if (night < .72) gulls(ctx, elapsed.current)
+      // Les oiseaux passent derrière les haubans.
+      ctx.save()
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.globalAlpha = 1 - night
+      ctx.lineWidth = 2.5
+      ctx.stroke(strings)
+      ctx.restore()
+    }
+    paint(ctx)
+    if (paused) return
     function draw(now: number) {
       frame = requestAnimationFrame(draw)
       if (!ctx || now - last < 32) return
       elapsed.current += Math.min(now - last, 80) / 1000
       last = now
-      ctx.clearRect(0, 0, 1440, 810)
-      reflections(ctx, elapsed.current)
-      gulls(ctx, elapsed.current)
-      // Les oiseaux passent derrière les haubans.
-      ctx.save()
-      ctx.globalCompositeOperation = 'destination-out'
-      ctx.lineWidth = 2.5
-      ctx.stroke(strings)
-      ctx.restore()
+      paint(ctx)
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [paused, visible, cables])
+  }, [paused, visible, cables, hour, night])
 
   return <canvas ref={ref} className="bridge-scene" width="1440" height="810" />
 }
