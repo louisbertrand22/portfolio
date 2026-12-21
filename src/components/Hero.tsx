@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUpRight } from 'lucide-react'
+import BridgeScene from './BridgeScene'
+import { ArrowDown, ArrowUpRight, Pause, Play } from 'lucide-react'
 import { cv } from '../portfolio'
 import Navigation from './Navigation'
 
@@ -33,6 +34,7 @@ function BridgeLights() {
 }
 
 export default function Hero() {
+  const [paused, setPaused] = useState(false)
   const [plan, setPlan] = useState(false)
   return (
     <section id="home" tabIndex={-1} aria-label="Accueil" className={plan ? 'hero blueprint' : 'hero'}>
@@ -47,9 +49,15 @@ export default function Hero() {
           <a className="line-link" href={cv} aria-label="Mon CV (PDF)">Mon CV <ArrowUpRight /></a>
         </div>
       </div>
-      <div className="views" role="group" aria-label="Vue du pont">
-        <button aria-pressed={!plan} onClick={() => setPlan(false)}>Maquette</button>
-        <button aria-pressed={plan} onClick={() => setPlan(true)}>Plan</button>
+      <div className="scene-controls" role="group" aria-label="Vue du pont">
+        <div className="views">
+          <button aria-pressed={!plan} onClick={() => setPlan(false)}>Maquette</button>
+          <button aria-pressed={plan} onClick={() => setPlan(true)}>Plan</button>
+        </div>
+        {!plan && <button className="scene-toggle" onClick={() => setPaused(!paused)}
+          aria-label={paused ? 'Reprendre l’animation du pont' : 'Mettre en pause l’animation du pont'}>
+          {paused ? <Play /> : <Pause />}
+        </button>}
       </div>
       <div className="structure" aria-hidden="true">
         <div className="bridge">
@@ -57,6 +65,7 @@ export default function Hero() {
             <source media="(max-width:640px)" srcSet="/atelier/pont-960.webp" />
             <img src="/atelier/pont.webp" width="1672" height="941" alt="" />
           </picture>
+          <BridgeScene cables={cables} paused={paused || plan} />
           <picture>
             <source media="(max-width:640px)" srcSet="/atelier/plan-960.webp" />
             <img className="drawing" src="/atelier/plan.webp" width="1672" height="941" alt="" />
