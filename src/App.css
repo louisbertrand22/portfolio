@@ -67,7 +67,7 @@
 }
 .structure img, .tracing { position: absolute; width: 100%; height: 100%; }
 .structure img { object-fit: cover; object-position: 35% 50%; }
-.passion-art img { object-fit: cover; object-position: 25% 50%; }
+
 .drawing { clip-path: polygon(110% 0,110% 0,110% 100%,100% 100%); transition: clip-path .55s linear; }
 .blueprint .drawing { clip-path: polygon(0 0,110% 0,110% 100%,-10% 100%); }
 .identity { align-self: flex-start; }
@@ -122,12 +122,60 @@
   padding: 4vw var(--pad) 7vw;
 }
 .passion-art { position: absolute; z-index: -1; inset: 0 0 0 13%; }
-.passion-art img, .passion-art svg {
+.instrument, .passion-art > svg {
   width: 100%;
   height: 100%;
   mask-image: linear-gradient(90deg, transparent, black 27%);
 }
-.passion-art svg { width: 67%; margin-left: auto; }
+.passion-art > svg { width: 67%; margin-left: auto; }
+.instrument { position: relative; container-type: size; overflow: hidden; }
+.instrument img, .instrument svg {
+  position: absolute;
+  width: max(100%, 177.7cqh);
+  max-width: none;
+  aspect-ratio: 1672 / 941;
+  top: 50%;
+  left: 25%;
+  transform: translate(-25%, -50%);
+}
+.instrument rect { cursor: pointer; }
+.instrument g { filter: drop-shadow(0 0 3px #ff6311); }
+.instrument path, .instrument ellipse { opacity: 0; stroke-width: 2; }
+.instrument ellipse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: resonance 1.25s ease-out;
+}
+.instrument .spark {
+  stroke-dasharray: .095 1;
+  animation: circuit 2.1s cubic-bezier(.36,.1,.38,1);
+  animation-delay: inherit;
+}
+.race .spark { animation-direction: reverse; animation-duration: 1.25s; }
+.vibration {
+  transform-box: fill-box;
+  transform-origin: left top;
+  animation: tremolo .85s ease-out;
+  animation-delay: inherit;
+}
+@keyframes resonance {
+  from { opacity: .95; transform: scale(.7); }
+  to { opacity: 0; transform: scale(2.4); }
+}
+@keyframes circuit {
+  from { stroke-dashoffset: .095; opacity: 0; }
+  8%, 90% { opacity: 1; }
+  to { stroke-dashoffset: -1; opacity: 0; }
+}
+@keyframes tremolo {
+  from { opacity: .95; transform: rotate(2deg); }
+  14% { transform: rotate(-1.6deg); }
+  28% { transform: rotate(1.2deg); }
+  42% { transform: rotate(-.8deg); }
+  56% { transform: rotate(.5deg); }
+  70% { transform: rotate(-.3deg); }
+  to { opacity: 0; transform: rotate(0); }
+}
 .passion-copy { width: 35vw; min-height: 22em; }
 .passion-copy h3 { font-size: clamp(2.7rem,5.9vw,7.5rem); margin: .24em 0; font-weight: 820; letter-spacing: -.03em; text-wrap: balance; }
 .passion-copy p:not(.eyebrow) { max-width: 35ch; font-size: clamp(1rem,1.4vw,1.5rem); }
@@ -212,8 +260,8 @@ footer [role=status] { min-height: 2em; font-size: .9rem; }
   .passion-copy p:not(.eyebrow) { max-width: 50ch; }
   .choices { position: static; gap: .1em 1.25em; padding-inline: var(--pad); margin-block: 1rem; }
   .passion-art { position: relative; inset: auto; order: 2; aspect-ratio: 1.45; }
-  .passion-art img { width: 123%; max-width: none; position: absolute; right: 0; mask-image: linear-gradient(transparent,black 8%); }
-  .passion-art svg { width: 100%; mask-image: none; }
+  .instrument { width: 123%; max-width: none; position: absolute; right: 0; mask-image: linear-gradient(transparent,black 8%); }
+  .passion-art > svg { width: 100%; mask-image: none; }
   summary { grid-template-columns: 1fr auto; gap: .5em; font-size: 1rem; }
   summary span { grid-column: 1 / -1; padding-left: 1.05em; }
   summary svg { grid-area: 1 / 2; }
