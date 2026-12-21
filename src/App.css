@@ -97,7 +97,7 @@
 .scene-toggle { width: 44px; height: 44px; justify-content: center; }
 .scene-toggle:hover { color: var(--copper); }
 @media (prefers-reduced-motion: reduce) {
-  .bridge-scene, .scene-toggle { display: none; }
+  .scene-toggle { display: none; }
 }
 .views { gap: 1.4em; }
 .scene-controls { display: flex; align-items: center; position: absolute; bottom: 1.4vw; left: var(--pad); gap: 1.4em; }
@@ -486,7 +486,7 @@ html:has(.studio) { scroll-padding-top: 54px; }
 .studio .profile img { filter: grayscale(1); outline: 1px solid var(--rule); outline-offset: 5px; }
 .studio .gallery p, .studio .skills p { color: #e0ece9; }
 .studio .gallery span { color: var(--copper); }
-.studio .hero:not(.blueprint) { color: var(--ink); --copper: #af410d; }
+.studio .hero:not(.blueprint):not(.night) { color: var(--ink); --copper: #af410d; }
 .studio .skip { color: var(--ink); }
 .studio footer { padding-bottom: 4rem; }
 .inspector {
@@ -537,4 +537,83 @@ html:has(.studio) { scroll-padding-top: 54px; }
 .strum { position: absolute; inset: 12% 4% 32% 38%; }
 @media (max-width: 900px) {
   .strum { inset: 12% 4% 36% 24%; }
+}
+
+/* Le décalage reste à l’intérieur du débord de la maquette. */
+@media (min-width: 901px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .structure .bridge { transition: translate .65s ease-out, scale .65s ease-out; }
+  .movable .bridge { translate: var(--shift-x, 0) var(--shift-y, 0); scale: 1.018; }
+}
+.twilight, .blue-hour {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.twilight {
+  background: linear-gradient(170deg, #ab96c2, #ffae79 37%, #ffcc98 67%, #e79c75);
+  opacity: var(--warmth);
+}
+.blue-hour {
+  background: linear-gradient(165deg, #05132b, #214270 42%, #426694 60%, #10244c);
+  opacity: var(--night);
+}
+.hero.night {
+  --copper: #ffac76;
+  background: #0c203c;
+  color: #fffaf3;
+}
+.night .structure::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #081d38f5 0%, #091d39da 26%, transparent 57%),
+              linear-gradient(#071731db, transparent 20%);
+}
+.night .logo { filter: brightness(0) invert(1); }
+.night .primary { color: #0c203c; background: #fffaf3; }
+.night .primary:hover { background: var(--copper); }
+.night .primary:focus-visible { outline-color: white; }
+.moment {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 750;
+}
+.moment select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.moment svg { width: 1.18em; }
+.moment:hover { color: var(--copper); }
+.moment:focus-within { outline: 3px solid currentColor; outline-offset: 2px; }
+@media (min-width: 901px) {
+  .scene-controls { gap: .65em; padding-inline: .75em; border-radius: 2em; background: #f5f1ebed; }
+  .night .scene-controls, .blueprint .scene-controls { background: #051d31df; }
+}
+@media (max-width: 900px) {
+  .night .structure::after { display: none; }
+  .scene-controls { gap: .5em; }
+}
+@media (max-width: 480px) {
+  .scene-controls { gap: .2em; }
+  .views { gap: .8em; margin-right: auto; }
+  .moment span { display: none; }
+}
+@media (min-width: 901px) {
+  .hero:not(.night):not(.blueprint) .structure::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, #f8efe2e6 0%, #fff0dadb 28%, transparent 56%),
+                linear-gradient(#f7efe5f5, transparent 19%);
+    opacity: min(1, .48 + var(--warmth));
+  }
+  .night .structure::after {
+    background: linear-gradient(90deg, #081d38f5 0%, #091d39e3 32%, transparent 56%),
+                linear-gradient(#071731f5, transparent 22%);
+  }
 }
